@@ -1,0 +1,27 @@
+# article-cliamp-visualizer
+
+Code for my blog post [Build the Gibson in Your Terminal](https://konstantin-denerz.com/build-the-gibson-in-your-terminal/), a small visualizer for [cliamp](https://github.com/bjarneo/cliamp) in six steps. Every file is a complete plugin.
+
+```sh
+mkdir -p ~/.config/cliamp/plugins
+cp 6-beat.lua ~/.config/cliamp/plugins/mini-gibson.lua
+cliamp plugins trust mini-gibson
+```
+
+Start cliamp and press `v` until you get to `Mini Gibson`. `V` is full screen. After an edit, trust the file again and restart cliamp.
+
+Set `BACK` to the background of your terminal (from step 5 on). You need 24-bit color and a font with Braille characters. Tested with cliamp v2.4.1, the kicks are better with [bjarneo/cliamp#738](https://github.com/bjarneo/cliamp/pull/738).
+
+## Probe
+
+`probe` counts the kicks `6-beat.lua` finds in generated drum tracks. These are the numbers from the post. It needs Go and downloads the rest itself.
+
+```sh
+cd probe
+go run . ../6-beat.lua               # with #738
+go run . -tap latest ../6-beat.lua   # v2.4.1, the audio device is simulated
+```
+
+The full plugin: [cliamp-plugin-hack-the-gibson](https://github.com/konstantindenerz/cliamp-plugin-hack-the-gibson)
+
+MIT
