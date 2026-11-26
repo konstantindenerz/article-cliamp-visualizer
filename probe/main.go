@@ -1,18 +1,24 @@
 // probe counts the kicks that 6-beat.lua finds. It mixes drum tracks with known
 // hits, runs them through the spectrum analysis of cliamp and feeds the bands
-// to the plugin.
+// to the plugin. Both taps are models: the analysis is the one of v2.4.1, only
+// the samples it gets differ.
 //
-//	go run . ../6-beat.lua               # the audio as it plays, like cliamp#738
-//	go run . -tap latest ../6-beat.lua   # the latest tap of v2.4.1
+//	go run . ../6-beat.lua               # the samples that are audible, what cliamp#738 aims for
+//	go run . -tap latest ../6-beat.lua   # the blocks of the audio device, like v2.4.1 on macOS
+//	go run . -wav a.wav -hits a.txt ../6-beat.lua   # your own track
 package main
 
 import (
+	"bufio"
+	"encoding/binary"
 	"flag"
 	"fmt"
 	"math"
 	"math/rand"
 	"os"
 	"sort"
+	"strconv"
+	"strings"
 	"time"
 
 	"github.com/bjarneo/cliamp/ui"
@@ -20,12 +26,17 @@ import (
 )
 
 const (
-	sr   = 44100
 	tick = 0.05 // seconds per frame
 	warm = 4.0  // seconds at the start of a track that don't count
 )
 
-var tap = flag.String("tap", "audible", "audible or latest")
+var sr = 44100.0 // sample rate, a wav brings its own
+
+var (
+	tap  = flag.String("tap", "audible", "audible or latest")
+	wav  = flag.String("wav", "", "a 16-bit wav instead of the generated tracks")
+	hits = flag.String("hits", "", "the hits of the wav, lines like: kick 1.234")
+)
 
 // peek is appended to the plugin. It reads whether the last frame was a kick.
 const peek = `
@@ -216,6 +227,8 @@ func build(name string, bpm, secs float64, kicks, snares, hats []hit, bass, pad 
 	return t
 }
 
+// tracks are the generated mixes. No tempo is a multiple of the 50 ms frame,
+// otherwise every kick of a track would meet the same phase of it.
 func tracks(secs float64) []track {
 	four := []hit{{0, 1}, {1, 1}, {2, 1}, {3, 1}}
 	backbeat := []hit{{1, 1}, {3, 1}}
@@ -230,14 +243,14 @@ func tracks(secs float64) []track {
 	return []track{
 		build("house: 4 kicks, clap 2+4, offbeat hats", 128, secs, four, backbeat, off8, 0.25, 0.03, false, false),
 		build("techno: 4 kicks, 16th hats, no snare", 138, secs, four, nil, all16, 0.3, 0.02, false, false),
-		build("rock: kick 1+3, snare 2+4, 8th hats", 100, secs, []hit{{0, 1}, {2, 1}, {2.5, 0.8}}, backbeat, all8, 0.25, 0.04, false, false),
+		build("rock: kick 1+3, snare 2+4, 8th hats", 104, secs, []hit{{0, 1}, {2, 1}, {2.5, 0.8}}, backbeat, all8, 0.25, 0.04, false, false),
 		build("dnb: break, 16th hats", 174, secs, []hit{{0, 1}, {2.5, 1}}, backbeat, all16, 0.3, 0.03, false, false),
 		build("trap: 808 kicks, snare 3, hat rolls", 140, secs, []hit{{0, 1}, {1.5, 0.9}, {2.75, 0.9}}, []hit{{2, 1}}, all16, 0, 0.03, true, false),
-		build("kick only", 120, secs, four, nil, nil, 0, 0, false, false),
-		build("snare only", 120, secs, nil, backbeat, nil, 0, 0, false, false),
-		build("hats only", 120, secs, nil, nil, all8, 0, 0, false, false),
-		build("no drums: bass and pad", 120, secs, nil, nil, nil, 0.3, 0.05, false, false),
-		build("lofi: muffled, soft drums, swung hats", 75, secs,
+		build("kick only", 122, secs, four, nil, nil, 0, 0, false, false),
+		build("snare only", 122, secs, nil, backbeat, nil, 0, 0, false, false),
+		build("hats only", 122, secs, nil, nil, all8, 0, 0, false, false),
+		build("no drums: bass and pad", 122, secs, nil, nil, nil, 0.3, 0.05, false, false),
+		build("lofi: muffled, soft drums, swung hats", 78, secs,
 			[]hit{{0, 0.8}, {2, 0.7}, {2.75, 0.4}}, []hit{{1, 0.6}, {3, 0.6}},
 			[]hit{{0, 0.5}, {0.62, 0.4}, {1, 0.5}, {1.62, 0.4}, {2, 0.5}, {2.62, 0.4}, {3, 0.5}, {3.62, 0.4}},
 			0.3, 0.06, false, true),
@@ -245,16 +258,17 @@ func tracks(secs float64) []track {
 }
 
 // match counts the true hits that were detected, the detections that belong
-// to no hit, and the mean delay from hit to detection.
+// to no hit, and the mean delay from hit to detection. Each tap gets a window
+// of 190 ms around its usual delay, so none of them is rated more generously.
 func match(truth, found []float64) (caught, extra int, late float64) {
-	early, lag := 0.03, 0.16
+	first, last := -0.03, 0.16
 	if *tap == "latest" {
-		early, lag = 0.3, 0.1 // this tap runs ahead of the sound
+		first, last = -0.25, -0.06 // this tap runs ahead of the sound
 	}
 	used := make([]bool, len(found))
 	for _, at := range truth {
 		for i, f := range found {
-			if !used[i] && f >= at-early && f <= at+lag {
+			if !used[i] && f >= at+first && f <= at+last {
 				used[i] = true
 				caught++
 				late += f - at
@@ -273,6 +287,46 @@ func match(truth, found []float64) (caught, extra int, late float64) {
 	return
 }
 
+// recorded is a wav, mixed down to mono, with the kicks from a list of hits.
+func recorded(path, list string) track {
+	b, err := os.ReadFile(path)
+	check(err)
+	t := track{name: path}
+	channels := 1
+	for at := 12; at+8 <= len(b); {
+		id, n := string(b[at:at+4]), int(binary.LittleEndian.Uint32(b[at+4:]))
+		body := b[at+8 : min(len(b), at+8+n)]
+		switch id {
+		case "fmt ":
+			channels = int(binary.LittleEndian.Uint16(body[2:]))
+			sr = float64(binary.LittleEndian.Uint32(body[4:]))
+			if bits := binary.LittleEndian.Uint16(body[14:]); bits != 16 {
+				check(fmt.Errorf("%s has %d bits per sample, need 16", path, bits))
+			}
+		case "data":
+			t.pcm = make([]float64, len(body)/(2*channels))
+			for i := range t.pcm {
+				for c := range channels {
+					t.pcm[i] += float64(int16(binary.LittleEndian.Uint16(body[(i*channels+c)*2:]))) / 32768 / float64(channels)
+				}
+			}
+		}
+		at += 8 + n + n%2
+	}
+	f, err := os.Open(list)
+	check(err)
+	defer f.Close()
+	for lines := bufio.NewScanner(f); lines.Scan(); {
+		if kind, at, ok := strings.Cut(strings.TrimSpace(lines.Text()), " "); ok && kind == "kick" {
+			sec, err := strconv.ParseFloat(strings.TrimSpace(at), 64)
+			check(err)
+			t.kicks = append(t.kicks, sec)
+		}
+	}
+	sort.Float64s(t.kicks)
+	return t
+}
+
 func after(xs []float64, sec float64) []float64 {
 	return xs[sort.SearchFloat64s(xs, sec):]
 }
@@ -280,11 +334,17 @@ func after(xs []float64, sec float64) []float64 {
 func main() {
 	flag.Parse()
 	if flag.NArg() != 1 {
-		fmt.Fprintln(os.Stderr, "usage: probe [-tap audible|latest] plugin.lua")
+		fmt.Fprintln(os.Stderr, "usage: probe [-tap audible|latest] [-wav track.wav -hits track.txt] plugin.lua")
 		os.Exit(2)
 	}
+	var list []track
+	if *wav != "" {
+		list = []track{recorded(*wav, *hits)}
+	} else {
+		list = tracks(60)
+	}
 	fmt.Printf("%-40s %6s %12s %6s %8s\n", "track", "kicks", "found", "false", "late")
-	for _, t := range tracks(60) {
+	for _, t := range list {
 		truth, found := after(t.kicks, warm), after(play(flag.Arg(0), t.pcm), warm)
 		caught, extra, late := match(truth, found)
 		share := 0.0

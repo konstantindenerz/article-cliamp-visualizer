@@ -18,8 +18,16 @@ Set `BACK` to the background of your terminal (from step 5 on). You need 24-bit 
 
 ```sh
 cd probe
-go run . ../6-beat.lua               # with #738
-go run . -tap latest ../6-beat.lua   # v2.4.1, the audio device is simulated
+go run . ../6-beat.lua               # the samples that are audible, what #738 aims for
+go run . -tap latest ../6-beat.lua   # the blocks of the audio device, like v2.4.1 on macOS
+```
+
+Both are models on top of the spectrum analysis of v2.4.1. The code of #738 doesn't run here. A hit counts if it falls into a window of 190 ms around the usual delay of its tap.
+
+For your own track, pass a 16-bit wav and a list of its kicks, one `kick 1.234` (seconds) per line:
+
+```sh
+go run . -wav track.wav -hits track.txt ../6-beat.lua
 ```
 
 The full plugin: [cliamp-plugin-hack-the-gibson](https://github.com/konstantindenerz/cliamp-plugin-hack-the-gibson)
