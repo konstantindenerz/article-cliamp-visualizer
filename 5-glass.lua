@@ -11,8 +11,8 @@ local floor, abs, max, min, sin = math.floor, math.abs, math.max, math.min, math
 
 -- Colors -----------------------------------------------------------------
 
-local BACK = { 23, 23, 23 } -- background of the terminal, put yours here
-local FLOOR, TOWER, PANE = { 122, 108, 92 }, { 216, 202, 178 }, { 62, 140, 160 }
+local BACK = { 15, 19, 32 } -- background of the terminal, put yours here
+local FLOOR, TOWER, PANE = { 143, 128, 220 }, { 159, 240, 207 }, { 118, 196, 164 }
 
 -- Escape sequence for a color, mixed from the background. kind is 38 for the
 -- foreground and 48 for the background of a cell.
