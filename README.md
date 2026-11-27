@@ -14,7 +14,7 @@ Set `BACK` to the background of your terminal (from step 5 on). You need 24-bit 
 
 ## Probe
 
-`probe` counts the kicks `6-beat.lua` finds in generated drum tracks. These are the numbers from the post. It needs Go and downloads the rest itself.
+`probe` counts the kicks `6-beat.lua` finds in generated drum tracks. It needs Go and downloads the rest itself.
 
 ```sh
 cd probe

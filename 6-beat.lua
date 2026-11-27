@@ -177,9 +177,9 @@ end
 -- Music ------------------------------------------------------------------
 
 local GAP = 5 -- least number of frames between two kicks
+local RISE = 0.08 -- how far the low bands have to rise for a kick
 
 local level = {} -- the bands of this frame
-local mean, dev = 0.03, 0.02 -- the usual rise and how much it varies
 local since = GAP -- frames since the last kick
 local thump = 0 -- 1 on a kick, then fades
 local heard -- frame that was last listened to
@@ -199,11 +199,9 @@ local function listen(bands, frame)
 	end
 	thump = thump * 0.67
 	since = since + 1
-	if rise > max(mean + 2 * dev, 0.05) and since >= GAP then
+	if rise > RISE and since >= GAP then
 		thump, since = 1, 0
 	end
-	mean = mean * 0.92 + rise * 0.08
-	dev = dev * 0.92 + abs(rise - mean) * 0.08
 end
 
 -- City -------------------------------------------------------------------
