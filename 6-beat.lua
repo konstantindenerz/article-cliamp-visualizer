@@ -277,7 +277,7 @@ function p:render(bands, frame, new_rows, new_cols)
 	focal = max(0.3 * w, min(0.6 * w, 1.4 * h)) * (1 + 0.06 * thump)
 	ground()
 	local here = floor(ez / BLOCK)
-	for j = here + 6, here, -1 do
+	for j = here, here + 6 do
 		for i = -4, 3 do
 			tower(i, j)
 		end
