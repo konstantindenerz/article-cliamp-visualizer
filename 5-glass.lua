@@ -126,7 +126,7 @@ local function line(x0, y0, z0, x1, y1, z1, tier)
 		x0, y0, z0, x1, y1, z1 = x1, y1, z1, x0, y0, z0
 	end
 	if z1 < NEAR then
-		return
+		return -- behind the camera
 	elseif z0 < NEAR then
 		local t = (NEAR - z0) / (z1 - z0)
 		x0, y0, z0 = x0 + (x1 - x0) * t, y0 + (y1 - y0) * t, NEAR
@@ -134,12 +134,12 @@ local function line(x0, y0, z0, x1, y1, z1, tier)
 	local ax, ay = project(x0, y0, z0)
 	local bx, by = project(x1, y1, z1)
 	local dx, dy = bx - ax, by - ay
-	local t0, t1 = clip(-dx, ax, 0, 1)
-	t0, t1 = clip(dx, w - 1 - ax, t0, t1)
-	t0, t1 = clip(-dy, ay, t0, t1)
-	t0, t1 = clip(dy, h - 1 - ay, t0, t1)
+	local t0, t1 = clip(-dx, ax, 0, 1) -- left
+	t0, t1 = clip(dx, w - 1 - ax, t0, t1) -- right
+	t0, t1 = clip(-dy, ay, t0, t1) -- top
+	t0, t1 = clip(dy, h - 1 - ay, t0, t1) -- bottom
 	if t0 > t1 then
-		return
+		return -- outside of the panel
 	end
 	ax, ay, dx, dy = ax + dx * t0, ay + dy * t0, dx * (t1 - t0), dy * (t1 - t0)
 	local steps = floor(max(abs(dx), abs(dy))) + 1
