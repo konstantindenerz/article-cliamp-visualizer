@@ -3,7 +3,7 @@
 // to the plugin. Both taps are models: the analysis is the one of v2.4.1, only
 // the samples it gets differ.
 //
-//	go run . ../6-beat.lua               # the samples that are audible, what cliamp#738 aims for
+//	go run . ../6-beat.lua               # the samples that are audible, like cliamp since #738
 //	go run . -tap latest ../6-beat.lua   # the blocks of the audio device, like v2.4.1 on macOS
 //	go run . -wav a.wav -hits a.txt ../6-beat.lua   # your own track
 //	go run . -dump ../6-beat.lua > bands.json       # every frame instead of the table
