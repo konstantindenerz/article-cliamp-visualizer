@@ -6,11 +6,13 @@
 //	go run . ../6-beat.lua               # the samples that are audible, what cliamp#738 aims for
 //	go run . -tap latest ../6-beat.lua   # the blocks of the audio device, like v2.4.1 on macOS
 //	go run . -wav a.wav -hits a.txt ../6-beat.lua   # your own track
+//	go run . -dump ../6-beat.lua > bands.json       # every frame instead of the table
 package main
 
 import (
 	"bufio"
 	"encoding/binary"
+	"encoding/json"
 	"flag"
 	"fmt"
 	"math"
@@ -36,6 +38,7 @@ var (
 	tap  = flag.String("tap", "audible", "audible or latest")
 	wav  = flag.String("wav", "", "a 16-bit wav instead of the generated tracks")
 	hits = flag.String("hits", "", "the hits of the wav, lines like: kick 1.234")
+	dump = flag.Bool("dump", false, "print the bands of every frame as JSON instead of the table")
 )
 
 // peek is appended to the plugin. It reads whether the last frame was a kick.
@@ -48,6 +51,7 @@ type host struct {
 	L      *lua.LState
 	plugin *lua.LTable
 	kick   bool
+	bands  [][]float64 // what the plugin got, frame by frame
 }
 
 func (h *host) InitVis(string, int, int) {}
@@ -59,6 +63,7 @@ func (h *host) RenderVis(_ string, bands [ui.DefaultSpectrumBands]float64, rows,
 	for i, b := range bands {
 		levels.RawSetInt(i+1, lua.LNumber(b))
 	}
+	h.bands = append(h.bands, bands[:])
 	render := lua.P{Fn: h.plugin.RawGetString("render"), NRet: 1, Protect: true}
 	check(L.CallByParam(render, h.plugin, levels, lua.LNumber(frame), lua.LNumber(rows), lua.LNumber(cols)))
 	out := L.Get(-1).String()
@@ -91,9 +96,9 @@ func load(path string) *host {
 	return h
 }
 
-// play runs pcm through the analysis and the plugin, frame by frame, and
-// returns the times of the kicks it found.
-func play(path string, pcm []float64) (kicks []float64) {
+// play runs pcm through the analysis and the plugin, frame by frame. It
+// returns the times of the kicks it found and the bands of every frame.
+func play(path string, pcm []float64) (kicks []float64, bands [][]float64) {
 	h := load(path)
 	defer h.L.Close()
 	v := ui.NewVisualizer(sr)
@@ -121,14 +126,15 @@ func play(path string, pcm []float64) (kicks []float64) {
 		}
 		was = h.kick
 	}
-	return kicks
+	return kicks, h.bands
 }
 
-// track is a mix plus the times of its kicks.
+// track is a mix plus the times of its kicks and snares.
 type track struct {
-	name  string
-	pcm   []float64
-	kicks []float64
+	name   string
+	pcm    []float64
+	kicks  []float64
+	snares []float64
 }
 
 type hit struct {
@@ -172,6 +178,7 @@ func build(name string, bpm, secs float64, kicks, snares, hats []hit, bass, pad 
 		}
 		for _, s := range snares {
 			at := origin + s.at*beat
+			t.snares = append(t.snares, at)
 			last := 0.0
 			add(at, 0.35, func(sec float64) float64 {
 				// A body at 190 Hz plus high-passed noise.
@@ -331,10 +338,22 @@ func after(xs []float64, sec float64) []float64 {
 	return xs[sort.SearchFloat64s(xs, sec):]
 }
 
+// frames is what -dump prints for one track. Times are in seconds, frame i
+// of bands ends at (i + 1) * tick.
+type frames struct {
+	Name   string      `json:"name"`
+	Tap    string      `json:"tap"`
+	Tick   float64     `json:"tick"`
+	Kicks  []float64   `json:"kicks"`
+	Snares []float64   `json:"snares"`
+	Found  []float64   `json:"found"`
+	Bands  [][]float64 `json:"bands"`
+}
+
 func main() {
 	flag.Parse()
 	if flag.NArg() != 1 {
-		fmt.Fprintln(os.Stderr, "usage: probe [-tap audible|latest] [-wav track.wav -hits track.txt] plugin.lua")
+		fmt.Fprintln(os.Stderr, "usage: probe [-tap audible|latest] [-dump] [-wav track.wav -hits track.txt] plugin.lua")
 		os.Exit(2)
 	}
 	var list []track
@@ -343,9 +362,24 @@ func main() {
 	} else {
 		list = tracks(60)
 	}
+	if *dump {
+		var all []frames
+		for _, t := range list {
+			found, bands := play(flag.Arg(0), t.pcm)
+			for _, frame := range bands {
+				for i, b := range frame {
+					frame[i] = math.Round(b*1e5) / 1e5
+				}
+			}
+			all = append(all, frames{t.name, *tap, tick, t.kicks, t.snares, found, bands})
+		}
+		check(json.NewEncoder(os.Stdout).Encode(all))
+		return
+	}
 	fmt.Printf("%-40s %6s %12s %6s %8s\n", "track", "kicks", "found", "false", "late")
 	for _, t := range list {
-		truth, found := after(t.kicks, warm), after(play(flag.Arg(0), t.pcm), warm)
+		found, _ := play(flag.Arg(0), t.pcm)
+		truth, found := after(t.kicks, warm), after(found, warm)
 		caught, extra, late := match(truth, found)
 		share := 0.0
 		if len(truth) > 0 {

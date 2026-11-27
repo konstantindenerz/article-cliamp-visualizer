@@ -24,6 +24,8 @@ go run . -tap latest ../6-beat.lua   # the blocks of the audio device, like v2.4
 
 Both are models on top of the spectrum analysis of v2.4.1. The code of #738 doesn't run here. A hit counts if it falls into a window of 190 ms around the usual delay of its tap.
 
+With `-dump` it prints the bands of every frame as JSON instead of the table. The charts in the post are drawn from that.
+
 For your own track, pass a 16-bit wav and a list of its kicks, one `kick 1.234` (seconds) per line:
 
 ```sh
