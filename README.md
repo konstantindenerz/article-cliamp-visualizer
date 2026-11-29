@@ -10,7 +10,7 @@ cliamp plugins trust mini-gibson
 
 Start cliamp and press `v` until you get to `Mini Gibson`. `V` is full screen. After an edit, trust the file again and restart cliamp.
 
-Set `BACK` to the background of your terminal (from step 5 on). You need 24-bit color and a font with Braille characters. Tested with cliamp v2.4.1. Later versions hand a plugin the sound that plays ([bjarneo/cliamp#738](https://github.com/bjarneo/cliamp/pull/738)), and the kicks fit better.
+Set `BACK` to the background of your terminal (from step 5 on). You need 24-bit color and a font with Braille characters. Tested with cliamp v2.4.1. On main cliamp hands a plugin the sound that plays ([bjarneo/cliamp#738](https://github.com/bjarneo/cliamp/pull/738)), and the kicks fit better. There is no release with it yet.
 
 ## Probe
 
