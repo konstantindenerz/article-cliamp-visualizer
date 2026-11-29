@@ -143,6 +143,6 @@ function p:render(_, frame, new_rows, new_cols)
 	ez = frame * SPEED
 	focal = max(0.3 * w, min(0.6 * w, 1.4 * h))
 	ground()
-	box(BLOCK / 2, ez + VIEW / 2 - ez % VIEW / 2, 2.5)
+	box(BLOCK / 2, ez + VIEW / 2 - ez % (VIEW / 2), 2.5)
 	return encode()
 end
