@@ -9,7 +9,7 @@ local p = plugin.register({
 
 local floor, abs, max, min, sin = math.floor, math.abs, math.max, math.min, math.sin
 
--- Colors -----------------------------------------------------------------
+-- 🎨 Colors --------------------------------------------------------------
 
 local BACK = { 15, 19, 32 } -- background of the terminal, put yours here
 local FLOOR, TOWER, PANE = { 143, 128, 220 }, { 159, 240, 207 }, { 118, 196, 164 }
@@ -39,7 +39,7 @@ for level = 1, LEVELS do
 	GLASS[level] = shade(48, PANE, 0.5 * level / LEVELS)
 end
 
--- Canvas -----------------------------------------------------------------
+-- ⠿ Canvas ---------------------------------------------------------------
 
 -- Bit of each dot in a cell, row by row.
 local DOT = { 1, 8, 2, 16, 4, 32, 64, 128 }
@@ -96,7 +96,7 @@ local function encode()
 	return table.concat(lines, "\n")
 end
 
--- Camera -----------------------------------------------------------------
+-- 🎥 Camera --------------------------------------------------------------
 
 local NEAR = 0.12 -- nothing closer than this is drawn
 local EYE = 0.9 -- height of the camera
@@ -173,7 +173,7 @@ local function pane(x0, z0, x1, z1, tall, amount)
 	end
 end
 
--- City -------------------------------------------------------------------
+-- 🏢 City ----------------------------------------------------------------
 
 local BLOCK = 2.9 -- from one tower to the next
 local HALF = 0.5 -- half the width of a tower
@@ -230,7 +230,7 @@ local function tower(i, j)
 	box(x, z, tall, FAR + min(3, floor(fog * 4)), 0.5 * fog)
 end
 
--- Plugin -----------------------------------------------------------------
+-- 🔌 Plugin --------------------------------------------------------------
 
 function p:render(_, frame, new_rows, new_cols)
 	clear(new_rows, new_cols)

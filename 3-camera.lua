@@ -9,7 +9,7 @@ local p = plugin.register({
 
 local floor, abs, max, min = math.floor, math.abs, math.max, math.min
 
--- Canvas -----------------------------------------------------------------
+-- ⠿ Canvas ---------------------------------------------------------------
 
 -- Bit of each dot in a cell, row by row.
 local DOT = { 1, 8, 2, 16, 4, 32, 64, 128 }
@@ -53,7 +53,7 @@ local function encode()
 	return table.concat(lines, "\n")
 end
 
--- Camera -----------------------------------------------------------------
+-- 🎥 Camera --------------------------------------------------------------
 
 local NEAR = 0.12 -- nothing closer than this is drawn
 local EYE = 0.9 -- height of the camera
@@ -105,7 +105,7 @@ local function line(x0, y0, z0, x1, y1, z1)
 	end
 end
 
--- City -------------------------------------------------------------------
+-- 🏢 City ----------------------------------------------------------------
 
 local BLOCK = 2.9 -- from one tower to the next
 local HALF = 0.5 -- half the width of a tower
@@ -136,7 +136,7 @@ local function box(x, z, tall)
 	line(inner, 0, far, inner, tall, far)
 end
 
--- Plugin -----------------------------------------------------------------
+-- 🔌 Plugin --------------------------------------------------------------
 
 function p:render(_, frame, new_rows, new_cols)
 	clear(new_rows, new_cols)

@@ -9,7 +9,7 @@ local p = plugin.register({
 
 local floor, sin = math.floor, math.sin
 
--- Canvas -----------------------------------------------------------------
+-- ⠿ Canvas ---------------------------------------------------------------
 
 -- Bit of each dot in a cell, row by row.
 local DOT = { 1, 8, 2, 16, 4, 32, 64, 128 }
@@ -53,7 +53,7 @@ local function encode()
 	return table.concat(lines, "\n")
 end
 
--- Plugin -----------------------------------------------------------------
+-- 🔌 Plugin --------------------------------------------------------------
 
 function p:render(bands, frame, new_rows, new_cols)
 	clear(new_rows, new_cols)
