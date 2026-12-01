@@ -8,9 +8,9 @@ cp 6-beat.lua ~/.config/cliamp/plugins/mini-gibson.lua
 cliamp plugins trust mini-gibson
 ```
 
-Start cliamp and press `v` until you get to `Mini Gibson`. `V` is full screen. After an edit, trust the file again and restart cliamp.
+Start cliamp, press `V` for full screen and then `v` until the line at the bottom says `Mode:Mini Gibson`. After an edit, trust the file again and restart cliamp.
 
-Set `BACK` to the background of your terminal (from step 5 on). You need 24-bit color and a font with Braille characters. Tested with cliamp v2.4.1. On main cliamp hands a plugin the sound that plays ([bjarneo/cliamp#738](https://github.com/bjarneo/cliamp/pull/738)), and the kicks fit better. There is no release with it yet.
+Set `BACK` to the background of your terminal (from step 5 on). You need 24-bit color and a font with Braille characters. Tested with cliamp v2.5.0. Since that version cliamp hands a plugin the sound that plays ([bjarneo/cliamp#738](https://github.com/bjarneo/cliamp/pull/738)). With an older one the kicks in `6-beat.lua` flash early.
 
 ## Probe
 
@@ -18,7 +18,7 @@ Set `BACK` to the background of your terminal (from step 5 on). You need 24-bit 
 
 ```sh
 cd probe
-go run . ../6-beat.lua               # the samples that are audible, like cliamp since #738
+go run . ../6-beat.lua               # the samples that are audible, like cliamp since v2.5.0
 go run . -tap latest ../6-beat.lua   # the blocks of the audio device, like v2.4.1 on macOS
 ```
 
